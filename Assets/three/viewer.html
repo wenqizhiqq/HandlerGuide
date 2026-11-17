@@ -5,7 +5,8 @@
 <title>MP808 3D 图纸</title>
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #f2f2f7;
-               font-family: "Microsoft YaHei", "Segoe UI", sans-serif; }
+               font-family: "Microsoft YaHei", "Segoe UI", sans-serif;
+               user-select: none; overscroll-behavior: none; }
   #cv { display: block; }
   #hud { position: fixed; left: 14px; top: 12px; padding: 8px 12px; border-radius: 8px;
          background: rgba(255,255,255,.86); box-shadow: 0 2px 10px rgba(0,0,0,.08);
@@ -22,7 +23,10 @@
 <div id="load"><div>正在加载 3D 模型…</div><div id="bar"><i></i></div><div id="err"></div></div>
 <div id="hud" style="display:none">
   <b>MP808 分选机 · 3D 图纸</b><br />
-  左键拖动 = 旋转　滚轮 = 缩放　右键拖动 = 平移
+  左键拖动 = 旋转　中键拖动 = 缩放　滚轮 = 缩放　右键拖动 = 平移<br />
+  <label style="pointer-events:auto;cursor:pointer;user-select:none">
+    <input type="checkbox" id="shellChk" style="vertical-align:-2px" /> 显示外壳（默认隐藏）
+  </label>
 </div>
 <script src="three.min.js"></script>
 <script src="GLTFLoader.js"></script>
@@ -50,6 +54,21 @@
   controls.enableDamping = true;
   controls.dampingFactor = 0.08;
   controls.screenSpacePanning = true;
+  // 鼠标：左键旋转 / 中键拖拽缩放 / 右键平移（滚轮缩放照旧可用）
+  controls.enableZoom = true;
+  controls.zoomSpeed = 1.1;
+  controls.mouseButtons = {
+    LEFT: THREE.MOUSE.ROTATE,
+    MIDDLE: THREE.MOUSE.DOLLY,
+    RIGHT: THREE.MOUSE.PAN
+  };
+
+  // WebView2 / Edge 默认把鼠标中键当成「自动滚动」，会吞掉中键拖动 —— 阻止它
+  ['mousedown', 'auxclick'].forEach(function (t) {
+    document.addEventListener(t, function (e) {
+      if (e.button === 1) e.preventDefault();
+    }, { passive: false });
+  });
 
   const bar = document.querySelector('#bar i');
   const err = document.getElementById('err');
@@ -69,12 +88,27 @@
     });
     scene.add(root);
 
+    // STEP/GLB 是 Z 轴向上，three.js 是 Y 轴向上 —— 不转这 90° 模型会「躺着」，
+    // 看起来像从奇怪的斜上方俯视，地面网格也会变成竖直的墙。
+    root.rotation.x = -Math.PI / 2;
+    root.updateMatrixWorld(true);
+
+    // 外壳单独一个节点（转换时按几何判据识别：整机外罩 / 大薄板 / 空心护罩）
+    const shell = root.getObjectByName('shell');
+    if (shell) {
+      shell.visible = false;
+      document.getElementById('shellChk').onchange = function (e) {
+        shell.visible = e.target.checked;
+      };
+    }
+
     const box = new THREE.Box3().setFromObject(root);
     const size = box.getSize(new THREE.Vector3());
     const center = box.getCenter(new THREE.Vector3());
     const r = Math.max(size.x, size.y, size.z);
     camera.near = r / 1000; camera.far = r * 50;
-    camera.position.set(center.x + r * 0.95, center.y + r * 0.72, center.z + r * 0.95);
+    // 默认视角：右前上方 3/4 视角（俯角约 30°），机器长边横平竖直，不带滚转
+    camera.position.set(center.x + r * 0.85, center.y + r * 0.62, center.z + r * 0.85);
     camera.lookAt(center);
     controls.target.copy(center);
     controls.update();
