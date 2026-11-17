@@ -568,6 +568,13 @@
     <!-- ================= Lua 脚本编辑器槽 ================= -->
     <!-- 槽本身是视图模型，真正的 AvalonEdit 控件由 Editing 层创建后挂到 Child 上；
          没有这段模板时 WPF 会退回默认模板，把控件显示成 “HandlerGuide.Editing.LuaEditor”。 -->
+    <DataTemplate DataType="{x:Type vm:ThreeDElement}">
+        <Border Margin="{Binding EffectiveMargin}" CornerRadius="8" Background="White"
+                BorderBrush="#E5E5EA" BorderThickness="1" ClipToBounds="True">
+            <ContentControl Content="{Binding Child}" />
+        </Border>
+    </DataTemplate>
+
     <DataTemplate DataType="{x:Type ed:LuaEditorSlotElement}">
         <Border Margin="{Binding EffectiveMargin}" CornerRadius="8" Background="White"
                 BorderBrush="#E5E5EA" BorderThickness="1">

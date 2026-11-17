@@ -129,8 +129,16 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- 3D 图纸（3D 图纸页）：整机 MP808 模型 + 本地 three.js 查看器。
+         运行时由 WebView2 以虚拟域名 hg.local 映射到输出目录的 Assets\ 下。 -->
+    <None Update="Assets\mp808.glb" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="Assets\three\**\*" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
     <!-- SECS/GEM（HSMS-SS）通讯：免费开源库，MIT 许可 -->
     <PackageReference Include="AvalonEdit" Version="6.3.1.120" />
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4314.35" />
     <PackageReference Include="NLua" Version="1.7.9" />
     <PackageReference Include="Secs4Net" Version="3.1.0" />
     <!-- 测试机通讯（测试接口）：RS232 串口，.NET 8 起 SerialPort 需显式引用此包 -->

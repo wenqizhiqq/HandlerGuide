@@ -91,7 +91,12 @@
         <!-- ================= 命令中心工具条 ================= -->
         <Border Grid.Row="1" Background="{StaticResource CardBgBrush}"
                 BorderBrush="{StaticResource DividerBrush}" BorderThickness="0,0,0,1" Padding="8,6">
-            <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+            <ScrollViewer Grid.Row="0" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
                 <StackPanel Orientation="Horizontal">
 
                     <!-- JHT Logo -->
@@ -250,6 +255,18 @@
 
                 </StackPanel>
             </ScrollViewer>
+
+                <!-- 3D 图纸：整机 MP808 三维模型，单独一页打开 -->
+                <Button Grid.Row="1" Style="{StaticResource ToolButton}" HorizontalAlignment="Left"
+                        Command="{Binding Open3DCommand}" Margin="2,6,2,0"
+                        ToolTip="打开整机 MP808 三维模型（可旋转 / 缩放 / 平移）">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Text="🧊" FontSize="15" Margin="0,0,6,0" VerticalAlignment="Center" />
+                        <TextBlock Text="打开 3D 图纸" FontSize="11.5" VerticalAlignment="Center"
+                                   Foreground="{StaticResource TextPrimaryBrush}" />
+                    </StackPanel>
+                </Button>
+            </Grid>
         </Border>
 
         <!-- ================= 页面主体 ================= -->

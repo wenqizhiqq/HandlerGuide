@@ -262,6 +262,9 @@ namespace HandlerGuide.ViewModels
 
         public RelayCommand GoHomeCommand => new RelayCommand(() => Navigate(HomePage));
 
+        /// <summary>顶部工具条「打开 3D 图纸」：跳到整机三维模型页。</summary>
+        public RelayCommand Open3DCommand => new RelayCommand(() => Navigate(FindPageById("drawing_3d")));
+
         public RelayCommand SaveCommand => new RelayCommand(() => Ops.SaveParams());
 
         public RelayCommand RecallCommand => new RelayCommand(() => Ops.LoadParams());
