@@ -40,6 +40,9 @@
   中键(滚轮键)拖动 = 旋转　滚轮 = 缩放　右键拖动 = 平移<br />
   <label style="pointer-events:auto;cursor:pointer;user-select:none">
     <input type="checkbox" id="shellChk" style="vertical-align:-2px" /> 显示外壳（默认隐藏）
+  </label><br />
+  <label style="pointer-events:auto;cursor:pointer;user-select:none">
+    <input type="checkbox" id="upperChk" style="vertical-align:-2px" /> 显示上部结构（默认隐藏）
   </label>
 </div>
 <script src="three.min.js"></script>
@@ -113,6 +116,15 @@
       shell.visible = false;
       document.getElementById('shellChk').onchange = function (e) {
         shell.visible = e.target.checked;
+      };
+    }
+
+    // 上部结构（整机 70% 高度以上的横梁 / 顶罩 / 上罩板）
+    const upper = root.getObjectByName('upper');
+    if (upper) {
+      upper.visible = false;
+      document.getElementById('upperChk').onchange = function (e) {
+        upper.visible = e.target.checked;
       };
     }
 
