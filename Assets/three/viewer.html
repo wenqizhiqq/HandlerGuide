@@ -7,17 +7,12 @@
   html, body { margin: 0; height: 100%; overflow: hidden; background: #f2f2f7;
                font-family: "Microsoft YaHei", "Segoe UI", sans-serif;
                user-select: none; overscroll-behavior: none; }
-  #cv { display: block; }
-  #side { position: fixed; left: 70vw; top: 0; width: 30vw; height: 100vh; box-sizing: border-box;
-          padding: 14px 14px; background: #fafbfc; border-left: 1px solid #e3e5e8;
-          overflow-y: auto; font-size: 12px; color: #3a3a3c; line-height: 1.7; }
-  #side b { font-size: 14px; color: #1c1c1e; }
-  #cv { position: fixed; left: 0; top: 0; width: 70vw; height: 100vh; display: block; }
-  #flow { margin-top: 8px; border-top: 1px solid #e7e9ec; padding-top: 8px; }
-  #flow .f { display: flex; gap: 7px; padding: 2px 5px; border-radius: 4px; color: #6b7078; }
-  #flow .f .n { flex: 0 0 22px; text-align: right; color: #a8adb4; font-variant-numeric: tabular-nums; }
-  #flow .f.on { background: #e8f1ff; color: #14408f; font-weight: 600; }
-  #flow .f.on .n { color: #2f6fd0; }
+  #cv { position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; display: block; }
+  #hud { position: fixed; left: 12px; top: 12px; display: flex; gap: 6px; align-items: center;
+         padding: 6px 10px; border-radius: 6px; background: rgba(255,255,255,.93);
+         border: 1px solid #dcdfe3; box-shadow: 0 1px 5px rgba(0,0,0,.07);
+         font-size: 12px; color: #3a3a3c; }
+  #runStat { color: #6b7078; font-variant-numeric: tabular-nums; }
   #load { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
           background: #f2f2f7; color: #3a3a3c; flex-direction: column; gap: 14px; }
   #load .title { font-size: 17px; font-weight: 600; color: #1c1c1e; letter-spacing: .5px; }
@@ -45,25 +40,12 @@
   <div id="pct">0%</div>
   <div id="err"></div>
 </div>
-<div id="side" style="display:none">
-  <b>MP808 芯片平移式测试分选机 · 整机 3D 图纸</b><br />
-  <span style="color:#6b7078">图纸来源：分选机mp808.STEP（SolidWorks 导出）→ glTF　|　
-  1697 个零件，显示 1544 个（隐藏外壳 19 + 上部结构 222）</span><br />
-  中键(滚轮键)拖动 = 平移　滚轮 = 按鼠标位置缩放　右键拖动 = 旋转　R = 恢复默认视角<br />
-  <label style="pointer-events:auto;cursor:pointer;user-select:none">
-    <input type="checkbox" id="shellChk" style="vertical-align:-2px" /> 显示外壳（默认隐藏）
-  </label><br />
-  <label style="pointer-events:auto;cursor:pointer;user-select:none">
-    <input type="checkbox" id="upperChk" style="vertical-align:-2px" /> 显示上部结构（默认隐藏）
-  </label>
-  <div style="margin-top:7px;pointer-events:auto;display:flex;gap:6px;align-items:center">
-    <button class="hb" id="btnRun">启动</button>
-    <button class="hb" id="btnPause" disabled>暂停</button>
-    <button class="hb" id="btnStop">停止</button>
-    <button class="hb" id="btnReset">复位</button>
-  </div>
-  <div id="runStat" style="color:#6b7078">已停止 · t=0.0s</div>
-  <div id="flow"></div>
+<div id="hud" style="display:none">
+  <button class="hb" id="btnRun">启动</button>
+  <button class="hb" id="btnPause" disabled>暂停</button>
+  <button class="hb" id="btnStop">停止</button>
+  <button class="hb" id="btnReset">复位</button>
+  <div id="runStat">已停止 · t=0.0s</div>
 </div>
 <script src="three.min.js"></script>
 <script src="GLTFLoader.js"></script>
@@ -73,14 +55,14 @@
   const url = new URLSearchParams(location.search).get('model') || '../mp808.glb';
   const renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-  renderer.setSize(innerWidth * 0.7, innerHeight);
+  renderer.setSize(innerWidth, innerHeight);
   renderer.domElement.id = 'cv';
   document.body.appendChild(renderer.domElement);
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0xf2f2f7);
 
-  const camera = new THREE.PerspectiveCamera(45, (innerWidth * 0.7) / innerHeight, 1, 200000);
+  const camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 1, 200000);
 
   // 光照：半球光打底 + 两盏方向光，保证金属件也有层次
   scene.add(new THREE.HemisphereLight(0xffffff, 0xb8bcc4, 0.45));
@@ -164,23 +146,12 @@
     root.rotation.x = -Math.PI / 2;
     root.updateMatrixWorld(true);
 
-    // 外壳单独一个节点（转换时按几何判据识别：整机外罩 / 大薄板 / 空心护罩）
+    // 外壳 / 上部结构默认隐藏，只显示内部机构
     const shell = root.getObjectByName('shell');
-    if (shell) {
-      shell.visible = false;
-      document.getElementById('shellChk').onchange = function (e) {
-        shell.visible = e.target.checked;
-      };
-    }
+    if (shell) shell.visible = false;
 
-    // 上部结构（整机 70% 高度以上的横梁 / 顶罩 / 上罩板）
     const upper = root.getObjectByName('upper');
-    if (upper) {
-      upper.visible = false;
-      document.getElementById('upperChk').onchange = function (e) {
-        upper.visible = e.target.checked;
-      };
-    }
+    if (upper) upper.visible = false;
 
     const box = new THREE.Box3().setFromObject(root);
     const size = box.getSize(new THREE.Vector3());
@@ -231,7 +202,7 @@
 
     initPlayback(root);
     load.style.display = 'none';
-    document.getElementById('side').style.display = 'block';
+    document.getElementById('hud').style.display = 'flex';
     document.title = 'MP808 3D 图纸';
   }, function (e) {
     const pctEl = document.getElementById('pct');
@@ -252,12 +223,12 @@
   });
 
   addEventListener('resize', function () {
-    camera.aspect = (innerWidth * 0.7) / innerHeight;
+    camera.aspect = innerWidth / innerHeight;
     camera.updateProjectionMatrix();
-    renderer.setSize(innerWidth * 0.7, innerHeight);
+    renderer.setSize(innerWidth, innerHeight);
   });
 
-  // ---- 脚本驱动：沿用 2D 仿真页 24s 节拍（slot0 下料 / slot1 上料 / slot2 搬运）----
+  // ---- 脚本驱动：严格按 MotionManager.BuildDemo() 的 22 步仿真节拍走 ----
   // 必须在模型加载完成后调用（依赖 root 里的分组节点）
   function initPlayback(root) {
   const movers = {};
@@ -267,34 +238,79 @@
   });
 
   const play = { running: false, t: 0, last: 0 };
-  const cur = {};   // 每组当前偏移，做平滑跟随
 
-  function tri(u) { u = u - Math.floor(u); return u < 0.5 ? u * 2 : 2 - u * 2; }
+  // 分组：g03 上料机器人 / g04 下料机器人 / g00 梭车 / g01 料盘塔 / g02 对接板
+  // 每步 = 文案 + Lua 语句 + 时长(s) + 该步结束时各分组的偏移(mm；X 前后、Y 上下)
+  const STEPDEF = [
+    { t: '上料臂 Z1 抬起',        l: 'moveabs(LZ, 30)',              d: 1.2, m: { g03: { x: 0, y: 25 } } },
+    { t: '上料臂 X → 取料位 200', l: 'moveabs(LX, 200)',             d: 1.3, m: { g03: { x: 110, y: 25 } } },
+    { t: '上料臂 Z1 下降取料',    l: 'moveabs(LZ, 5); wait(0.3)',    d: 1.0, m: { g03: { x: 110, y: 0 } } },
+    { t: '打开吸嘴真空',          l: 'writeout(VAC, 1); wait(0.4)',  d: 0.6, m: {} },
+    { t: '上料臂 Z1 抬起',        l: 'moveabs(LZ, 30)',              d: 1.0, m: { g03: { x: 110, y: 25 } } },
+    { t: '小车 A → 接料位 300',   l: 'moveabs(SA, 300)',             d: 1.3, m: { g00: { x: -100 } } },
+    { t: '上料臂 X → 放料位 620', l: 'moveabs(LX, 620)',             d: 1.3, m: { g03: { x: 320, y: 25 } } },
+    { t: '上料臂 Z1 下降放料',    l: 'moveabs(LZ, 5); wait(0.3)',    d: 1.0, m: { g03: { x: 320, y: 0 } } },
+    { t: '关闭吸嘴真空',          l: 'writeout(VAC, 0); wait(0.3)',  d: 0.6, m: {} },
+    { t: '上料臂 Z1 抬起',        l: 'moveabs(LZ, 30)',              d: 1.0, m: { g03: { x: 320, y: 25 } } },
+    { t: '上料臂 X → 停放位 0',   l: 'moveabs(LX, 0)',               d: 1.3, m: { g03: { x: 0, y: 25 } } },
+    { t: '小车 A → 测试位 900',   l: 'moveabs(SA, 900)',             d: 1.5, m: { g00: { x: -300 } } },
+    { t: '下料臂 X → 取料位 620', l: 'moveabs(UX, 620)',             d: 1.3, m: { g04: { x: 110, y: 25 } } },
+    { t: '下料臂 Z1 下降取料',    l: 'moveabs(UZ, 5); wait(0.3)',    d: 1.0, m: { g04: { x: 110, y: 0 } } },
+    { t: '下料臂真空开',          l: 'writeout(UVAC, 1); wait(0.4)', d: 0.6, m: {} },
+    { t: '下料臂 Z1 抬起',        l: 'moveabs(UZ, 30)',              d: 1.0, m: { g04: { x: 110, y: 25 } } },
+    { t: '下料臂 X → 出料位 880', l: 'moveabs(UX, 880)',             d: 1.3, m: { g04: { x: 220, y: 25 } } },
+    { t: '下料臂 Z1 下降放料',    l: 'moveabs(UZ, 5); wait(0.3)',    d: 1.0, m: { g04: { x: 220, y: 0 } } },
+    { t: '下料臂真空关',          l: 'writeout(UVAC, 0); wait(0.3)', d: 0.6, m: {} },
+    { t: '下料臂 Z1 抬起',        l: 'moveabs(UZ, 30)',              d: 1.0, m: { g04: { x: 220, y: 25 } } },
+    { t: '下料臂 X → 停放位 900', l: 'moveabs(UX, 900)',             d: 1.3, m: { g04: { x: 240, y: 25 } } },
+    { t: '小车 A → 回位 0',       l: 'moveabs(SA, 0)',               d: 1.6, m: { g00: { x: 0 } } }
+  ];
 
-  // 各组的动作脚本（坐标：STEP X = 模型 X，STEP Y = -Z，STEP Z = Y）
-  function targets(t) {
-    const cyc = ((t % 24) + 24) % 24;
-    const slot = Math.min(Math.floor(cyc / 8), 2);
-    const u = (cyc - slot * 8) / 8;
-    const out = {};
-    out.g04 = { x: slot === 0 ? 240 * tri(u) : 0, y: 0, z: 0 };            // 下料机器人 X
-    out.g03 = { x: slot === 1 ? 200 * tri(u) : 0, y: 0, z: 0 };            // 上料机器人 X
-    out.g00 = { x: slot === 2 ? -300 * tri(u) : 0, y: 0, z: 0 };           // 搬运穿梭 X
-    out.g02 = { x: 0, y: slot === 0 ? 35 * tri(u) : 0, z: 0 };             // 对接板小幅升降
-    out.g01 = { x: 0, y: slot === 2 ? 45 * tri(u) : 0, z: 0 };             // 料盘升降塔
-    return { slot: slot, out: out };
+  const GROUPS = ['g00', 'g01', 'g02', 'g03', 'g04'];
+  const START = {}, ENDS = [], CUM = [];
+  let cycleLen = 0;
+  GROUPS.forEach(function (g) { START[g] = { x: 0, y: 0, z: 0 }; });
+  // 逐步累加成「每一步结束时的完整偏移」，运行时在这两个状态之间插值
+  (function () {
+    const st = {};
+    GROUPS.forEach(function (g) { st[g] = { x: 0, y: 0, z: 0 }; });
+    let acc = 0;
+    STEPDEF.forEach(function (s) {
+      Object.keys(s.m).forEach(function (g) {
+        const v = s.m[g], c = st[g];
+        if (v.x !== undefined) c.x = v.x;
+        if (v.y !== undefined) c.y = v.y;
+        if (v.z !== undefined) c.z = v.z;
+      });
+      ENDS.push(JSON.parse(JSON.stringify(st)));
+      acc += s.d;
+      CUM.push(acc);
+    });
+    cycleLen = acc;
+  })();
+  const CYCLE = cycleLen;
+
+  function stepAt(cyc) {
+    for (let i = 0; i < CUM.length; i++) if (cyc < CUM[i]) return i;
+    return CUM.length - 1;
   }
 
-  function applyMovers(dt, force) {
-    const r = targets(play.t);
-    const k = (force ? 1 : Math.min(1, dt * 6));
+  function applyMovers(force) {
+    const cyc = force ? 0 : ((play.t % CYCLE) + CYCLE) % CYCLE;
+    const i = force ? 0 : stepAt(cyc);
+    const from = (i === 0) ? START : ENDS[i - 1];
+    const to = ENDS[i];
+    const u0 = (i === 0) ? 0 : CUM[i - 1];
+    const u = force ? 0 : Math.min(1, (cyc - u0) / STEPDEF[i].d);
+    const e = u * u * (3 - 2 * u);   // smoothstep：起步/到位都带加减速
     for (const kk in movers) {
-      const tg = r.out[kk] || { x: 0, y: 0, z: 0 };
-      const c = cur[kk] || (cur[kk] = { x: 0, y: 0, z: 0 });
-      c.x += (tg.x - c.x) * k; c.y += (tg.y - c.y) * k; c.z += (tg.z - c.z) * k;
-      movers[kk].forEach(function (o) { o.position.set(c.x, c.y, c.z); });
+      const a = from[kk] || START.g00, b = to[kk] || START.g00;
+      const x = a.x + (b.x - a.x) * e;
+      const y = a.y + (b.y - a.y) * e;
+      const z = a.z + (b.z - a.z) * e;
+      movers[kk].forEach(function (o) { o.position.set(x, y, z); });
     }
-    return r.slot;
+    return i;
   }
 
   const btnRun = document.getElementById('btnRun');
@@ -303,44 +319,12 @@
   const btnReset = document.getElementById('btnReset');
   const stat = document.getElementById('runStat');
 
-  const STEPS = [
-    '进料盘就位', '上料吸嘴下降取料', '上料臂移至测试位', '芯片放入测试座', '测试臂下压接触',
-    '加温热盘升温', '电性测试执行', '测试结果记录', '测试臂抬起', '分选判定好/坏品',
-    '下料吸嘴下降取料', '下料臂移至出料盘', '好品放入出料盘', '坏品放入废料盒', '出料盘满料检测',
-    '出料盘移出', '空盘补入缓存位', '搬运臂抓取空盘', '空盘送至上料位', '上料位补料完成',
-    '进料盘余料检测', '上料吸嘴 2×4 吸取', '料盘库存减少 8', '空盘判定', '搬运臂移至出料位',
-    '空盘送至出空盘层', '出空盘堆叠 +1', '温控稳定检查', '节拍同步校验', '进入下一循环'
-  ];
-  const flowEl = document.getElementById('flow');
-  const flowItems = STEPS.map(function (s, i) {
-    const d = document.createElement('div');
-    d.className = 'f';
-    d.innerHTML = '<span class="n">' + (i + 1) + '</span><span>' + s + '</span>';
-    flowEl.appendChild(d);
-    return d;
-  });
-  let lastStep = -1;
-  function markStep(idx) {
-    if (idx === lastStep) return;
-    if (lastStep >= 0) flowItems[lastStep].classList.remove('on');
-    if (idx >= 0) {
-      flowItems[idx].classList.add('on');
-      if (flowEl.scrollHeight > flowEl.clientHeight) {
-        const top = flowItems[idx].offsetTop - flowEl.offsetTop - 60;
-        document.getElementById('side').scrollTop = Math.max(0, top);
-      }
-    }
-    lastStep = idx;
-  }
-
   function setStat() {
-    const names = ['下料组', '上料组', '搬运臂'];
-    const cyc = ((play.t % 24) + 24) % 24;
-    const slot = Math.min(Math.floor(cyc / 8), 2);
-    if (!play.running && play.t === 0) { stat.textContent = '已停止 · t=0.0s'; markStep(-1); return; }
-    stat.textContent = (play.running ? '运行中 · ' : '已暂停 · ') + names[slot] +
-      '　t=' + cyc.toFixed(1) + 's　流程 ' + (Math.min(29, Math.floor(cyc / 0.8)) + 1) + '/30';
-    markStep(Math.min(29, Math.floor(cyc / 0.8)));
+    const cyc = ((play.t % CYCLE) + CYCLE) % CYCLE;
+    if (!play.running && play.t === 0) { stat.textContent = '已停止 · t=0.0s'; return; }
+    const k = stepAt(cyc);
+    stat.textContent = (play.running ? '运行中 · ' : '已暂停 · ') + (k + 1) + '/22 ' +
+      STEPDEF[k].t + '　t=' + cyc.toFixed(1) + 's';
   }
 
   btnRun.onclick = function () {
@@ -354,19 +338,19 @@
   btnStop.onclick = function () {
     play.running = false; play.t = 0;
     btnRun.disabled = false; btnPause.disabled = true;
-    applyMovers(0, true);
+    applyMovers(true);
     setStat();
   };
   btnReset.onclick = function () {
     play.running = false; play.t = 0;
     btnRun.disabled = false; btnPause.disabled = true;
-    applyMovers(0, true);
+    applyMovers(true);
     const c = JSON.parse(localStorage.getItem('hg3d.cam') || 'null');
     if (c && c.p && c.t) { camera.position.fromArray(c.p); controls.target.fromArray(c.t); }
     else if (window.hgDefaultView) { window.hgDefaultView(); }
     setStat();
   };
-  applyMovers(0, true);
+  applyMovers(true);
   setStat();
 
   (function loop() {
@@ -376,7 +360,7 @@
     play.last = now;
     if (play.running) {
       play.t += dt;
-      applyMovers(dt, false);
+      applyMovers(false);
       setStat();
     }
     controls.update();
