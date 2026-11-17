@@ -63,9 +63,9 @@
   const camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 1, 200000);
 
   // 光照：半球光打底 + 两盏方向光，保证金属件也有层次
-  scene.add(new THREE.HemisphereLight(0xffffff, 0xb8bcc4, 1.15));
-  const d1 = new THREE.DirectionalLight(0xffffff, 1.25); d1.position.set(1, 1.4, 1.1); scene.add(d1);
-  const d2 = new THREE.DirectionalLight(0xffffff, 0.75); d2.position.set(-1.2, -0.6, -0.9); scene.add(d2);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0xb8bcc4, 0.45));
+  const d1 = new THREE.DirectionalLight(0xffffff, 0.55); d1.position.set(1, 1.4, 1.1); scene.add(d1);
+  const d2 = new THREE.DirectionalLight(0xffffff, 0.25); d2.position.set(-1.2, -0.6, -0.9); scene.add(d2);
 
   const controls = new THREE.OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
