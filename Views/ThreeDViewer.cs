@@ -55,7 +55,11 @@ namespace HandlerGuide.Views
 
             try
             {
-                string dataDir = Path.Combine(Path.GetTempPath(), "HandlerGuide3D");
+                // 用户数据目录放 LocalAppData（不能用 Temp：会被清理，视角记忆会丢）
+                string dataDir = Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                    "HandlerGuide", "WebView2");
+                Directory.CreateDirectory(dataDir);
                 var env = await CoreWebView2Environment.CreateAsync(null, dataDir);
 
                 // WebView2 初始化 + 页面加载期间先显示一句提示，导航完成后收起
