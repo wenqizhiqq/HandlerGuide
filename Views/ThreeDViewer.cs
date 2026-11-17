@@ -24,6 +24,7 @@ namespace HandlerGuide.Views
     public class ThreeDViewer : Grid
     {
         private WebView2 _web;
+        private TextBlock _loading;
         private bool _started;
 
         public ThreeDViewer()
@@ -57,6 +58,16 @@ namespace HandlerGuide.Views
                 string dataDir = Path.Combine(Path.GetTempPath(), "HandlerGuide3D");
                 var env = await CoreWebView2Environment.CreateAsync(null, dataDir);
 
+                // WebView2 初始化 + 页面加载期间先显示一句提示，导航完成后收起
+                _loading = new TextBlock
+                {
+                    Text = "正在加载 3D 图纸…",
+                    Foreground = new SolidColorBrush(Color.FromRgb(0x6B, 0x70, 0x7A)),
+                    HorizontalAlignment = HorizontalAlignment.Center,
+                    VerticalAlignment = VerticalAlignment.Center,
+                };
+                Children.Add(_loading);
+
                 _web = new WebView2();
                 Children.Add(_web);
                 await _web.EnsureCoreWebView2Async(env);
@@ -64,6 +75,10 @@ namespace HandlerGuide.Views
                 _web.CoreWebView2.SetVirtualHostNameToFolderMapping(
                     "hg.local", assets, CoreWebView2HostResourceAccessKind.Allow);
                 _web.CoreWebView2.Settings.AreDevToolsEnabled = false;
+                _web.CoreWebView2.NavigationCompleted += (s2, e2) =>
+                {
+                    if (e2.IsSuccess && _loading != null) _loading.Visibility = Visibility.Collapsed;
+                };
                 _web.Source = new Uri("https://hg.local/three/viewer.html");
             }
             catch (Exception ex)

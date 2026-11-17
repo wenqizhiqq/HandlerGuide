@@ -13,17 +13,31 @@
          font-size: 12px; color: #3a3a3c; line-height: 1.7; pointer-events: none; }
   #hud b { font-size: 13px; color: #1c1c1e; }
   #load { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
-          background: #f2f2f7; color: #3a3a3c; font-size: 14px; flex-direction: column; gap: 10px; }
-  #bar { width: 220px; height: 5px; border-radius: 3px; background: #e2e2e7; overflow: hidden; }
-  #bar i { display: block; height: 100%; width: 0; background: #0a84ff; transition: width .2s; }
+          background: #f2f2f7; color: #3a3a3c; flex-direction: column; gap: 14px; }
+  #load .title { font-size: 17px; font-weight: 600; color: #1c1c1e; letter-spacing: .5px; }
+  #load .msg { font-size: 12.5px; color: #6b7078; }
+  #bar { width: 320px; height: 6px; border-radius: 3px; background: #e2e2e7; overflow: hidden; }
+  #bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg,#0a84ff,#4fb0ff);
+           transition: width .15s linear; }
+  #pct { font-size: 12px; color: #3a3a3c; font-variant-numeric: tabular-nums; }
+  .spin { width: 34px; height: 34px; border-radius: 50%; border: 3px solid #d8dce2;
+          border-top-color: #0a84ff; animation: sp 900ms linear infinite; }
+  @keyframes sp { to { transform: rotate(360deg); } }
   #err { color: #9b1b1b; font-size: 13px; max-width: 70%; text-align: center; }
 </style>
 </head>
 <body>
-<div id="load"><div>正在加载 3D 模型…</div><div id="bar"><i></i></div><div id="err"></div></div>
+<div id="load">
+  <div class="spin"></div>
+  <div class="title">MP808 分选机 · 3D 图纸</div>
+  <div class="msg" id="msg">正在加载模型…</div>
+  <div id="bar"><i></i></div>
+  <div id="pct">0%</div>
+  <div id="err"></div>
+</div>
 <div id="hud" style="display:none">
   <b>MP808 分选机 · 3D 图纸</b><br />
-  左键拖动 = 旋转　中键拖动 = 缩放　滚轮 = 缩放　右键拖动 = 平移<br />
+  中键(滚轮键)拖动 = 旋转　滚轮 = 缩放　右键拖动 = 平移<br />
   <label style="pointer-events:auto;cursor:pointer;user-select:none">
     <input type="checkbox" id="shellChk" style="vertical-align:-2px" /> 显示外壳（默认隐藏）
   </label>
@@ -54,12 +68,12 @@
   controls.enableDamping = true;
   controls.dampingFactor = 0.08;
   controls.screenSpacePanning = true;
-  // 鼠标：左键旋转 / 中键拖拽缩放 / 右键平移（滚轮缩放照旧可用）
+  // 鼠标：中键（滚轮键）拖动 = 旋转，左键不再拖动，右键平移，滚轮缩放
   controls.enableZoom = true;
   controls.zoomSpeed = 1.1;
   controls.mouseButtons = {
-    LEFT: THREE.MOUSE.ROTATE,
-    MIDDLE: THREE.MOUSE.DOLLY,
+    LEFT: null,
+    MIDDLE: THREE.MOUSE.ROTATE,
     RIGHT: THREE.MOUSE.PAN
   };
 
@@ -122,7 +136,18 @@
     document.getElementById('hud').style.display = 'block';
     document.title = 'MP808 3D 图纸';
   }, function (e) {
-    if (e.lengthComputable) bar.style.width = (e.loaded / e.total * 100).toFixed(0) + '%';
+    const pctEl = document.getElementById('pct');
+    const msg = document.getElementById('msg');
+    if (e.lengthComputable && e.total) {
+      const p = Math.min(100, e.loaded / e.total * 100);
+      bar.style.width = p.toFixed(1) + '%';
+      pctEl.textContent = p.toFixed(0) + '%　' + (e.loaded / 1048576).toFixed(1) + ' / ' +
+                          (e.total / 1048576).toFixed(1) + ' MB';
+      if (p >= 99) msg.textContent = '正在解析模型…';
+    } else {
+      bar.style.width = '100%';
+      msg.textContent = '正在加载模型… 已下载 ' + (e.loaded / 1048576).toFixed(1) + ' MB';
+    }
   }, function (e) {
     err.textContent = '模型加载失败：' + (e && e.message ? e.message : e);
     bar.style.width = '100%';
