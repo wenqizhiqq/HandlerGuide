@@ -2,7 +2,7 @@
 
 一套用 **WPF + .NET 8** 编写的半导体三温标准机（Handler）上位机控制软件，界面按 EXCEED9000 复刻，包含完整的料流仿真、运动控制、Lua 流程脚本与整机 3D 图纸浏览。
 
-![截图](https://github.com/user-attachments/assets/dbebf935-fef1-4322-b9b2-79312db7ba14)
+![主界面](image/readme/main.png)
 
 ## 功能概览
 
@@ -46,7 +46,10 @@ dotnet run --project HandlerGuide.csproj
 
 ## 截图
 
-![俯视图仿真](https://github.com/user-attachments/assets/1ecc461f-e725-46cc-a662-7ed0ba0c3707)
-![3D 图纸](https://github.com/user-attachments/assets/27f8ca26-dfc1-4050-a6f7-831bf8b308bd)
-![流程脚本](https://github.com/user-attachments/assets/32bb1107-095e-4c24-821e-9a8cb0744bc8)
-![诊断页面](https://github.com/user-attachments/assets/63798490-6518-4545-8906-e7a182cbedd8)
+**模块平面仿真**：整机俯视图 + 仿真节拍控制 + 流程脚本（Lua）
+
+![模块平面仿真](image/readme/motion_sim.png)
+
+**3D 图纸**：STEP 转 glTF，WebView2 + three.js 渲染，22 步节拍驱动机构
+
+![3D 图纸](image/readme/viewer3d.png)
